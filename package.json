@@ -1,0 +1,20 @@
+{
+  "author": "",
+  "dependencies": {
+    "genlayer-js": "^2.2.0",
+    "viem": "^2.58.8"
+  },
+  "description": "SolarProof - verify a daily solar-output claim against real public weather data, on GenLayer",
+  "keywords": [],
+  "license": "ISC",
+  "name": "solarproof",
+  "scripts": {
+    "deploy": "node deploy/deploy.mjs",
+    "lint": ".venv/bin/genvm-lint check contracts/solarproof.py",
+    "live-check": "node deploy/live-check.mjs",
+    "test": ".venv/bin/python -m pytest tests/ -v",
+    "test:logic": "python3 tests/test_logic.py"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
