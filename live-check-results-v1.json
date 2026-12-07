@@ -1,0 +1,139 @@
+{
+  "network": "studionet",
+  "chainId": 61999,
+  "version": "solarproof-1",
+  "contract": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+  "explorer": "https://explorer-studio.genlayer.com/address/0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+  "installation": "berlin-rooftop-1",
+  "latitude": "52.52",
+  "longitude": "13.405",
+  "capacityW": 5000,
+  "cases": {
+    "plausible": {
+      "date": "2026-06-15",
+      "claimed": 30000,
+      "expected": 44306.25,
+      "max": 59075,
+      "sunshine": 42534
+    },
+    "implausible": {
+      "date": "2026-01-15",
+      "claimed": 50000,
+      "expected": 15983.33,
+      "max": 21311.11,
+      "sunshine": 15344
+    },
+    "unverifiable": {
+      "date": "2027-06-15",
+      "claimed": 30000
+    }
+  },
+  "startedAt": "2026-12-07T23:09:58.641Z",
+  "resumed": false,
+  "accounts": {
+    "caller": "0x4cAaB75db17a47618199c55f536dff74051F447a"
+  },
+  "transactions": {
+    "submit claim plausible": {
+      "tx": "0x5944c1ac821d502f40dc0a438f2009fd506970f0804e41305354a9d5a17aa592",
+      "status": "FINALIZED",
+      "consensus": "MAJORITY_AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "to_address": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+      "feeSource": "simulated",
+      "simulationRefused": false,
+      "contract": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d"
+    },
+    "verify plausible": {
+      "tx": "0xb85292eae029aaa441a4be446e5be0aab813d3c10f82c01b97a83bf21c4036f2",
+      "status": "UNDETERMINED",
+      "consensus": "MAJORITY_DISAGREE",
+      "execution": "FINISHED_WITH_ERROR",
+      "to_address": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+      "feeSource": "default",
+      "simulationRefused": true,
+      "simulation": "Missing or invalid parameters. Double check you have provided the correct parameters. Details: execution failed Version: viem@2.58.8",
+      "expectRefusal": false,
+      "contract": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d"
+    },
+    "submit claim implausible": {
+      "tx": "0xfb501d8b44f391221235cbca265cbead3fd05a4aace2b1998f6c3dea9abf73ab",
+      "status": "FINALIZED",
+      "consensus": "MAJORITY_AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "to_address": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+      "feeSource": "simulated",
+      "simulationRefused": false,
+      "contract": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d"
+    },
+    "verify implausible": {
+      "tx": "0xec9471364b259c571d610182590d334f9ff422862f76f3b17c4e3f88af602315",
+      "status": "UNDETERMINED",
+      "consensus": "MAJORITY_DISAGREE",
+      "execution": "FINISHED_WITH_ERROR",
+      "to_address": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+      "feeSource": "default",
+      "simulationRefused": true,
+      "simulation": "Missing or invalid parameters. Double check you have provided the correct parameters. Details: execution failed Version: viem@2.58.8",
+      "expectRefusal": false,
+      "contract": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d"
+    },
+    "submit claim unverifiable": {
+      "tx": "0xebb3214a1de7b68ae402eb1b5762299ae05f411bf2b301ee678bb6a5d1b03b5c",
+      "status": "FINALIZED",
+      "consensus": "MAJORITY_AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "to_address": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+      "feeSource": "simulated",
+      "simulationRefused": false,
+      "contract": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d"
+    },
+    "verify unverifiable": {
+      "tx": "0xe788c48505ee0c8ec6323cc5f23063fbf9d7467d52e390724bc1a05d47fa50a0",
+      "status": "UNDETERMINED",
+      "consensus": "MAJORITY_DISAGREE",
+      "execution": "FINISHED_WITH_ERROR",
+      "to_address": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+      "feeSource": "default",
+      "simulationRefused": true,
+      "simulation": "Missing or invalid parameters. Double check you have provided the correct parameters. Details: execution failed Version: viem@2.58.8",
+      "expectRefusal": false,
+      "contract": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d"
+    }
+  },
+  "checks": [
+    {
+      "name": "submit the plausible claim and read it back",
+      "expect": "get_claim() returns the June claim as submitted",
+      "contract": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+      "pass": false,
+      "error": "verify 0xb85292eae029aaa441a4be446e5be0aab813d3c10f82c01b97a83bf21c4036f2 ended UNDETERMINED / MAJORITY_DISAGREE / FINISHED_WITH_ERROR"
+    },
+    {
+      "name": "verify the implausible January claim",
+      "expect": "IMPLAUSIBLE: 50,000 Wh claimed on a day whose max is 21,311.11 Wh; recompute_verdict() agrees",
+      "contract": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+      "pass": false,
+      "error": "verify 0xec9471364b259c571d610182590d334f9ff422862f76f3b17c4e3f88af602315 ended UNDETERMINED / MAJORITY_DISAGREE / FINISHED_WITH_ERROR"
+    },
+    {
+      "name": "verify the future-date claim",
+      "expect": "UNVERIFIABLE: the archive has no data for 2027-06-15 (400); recompute_verdict() agrees",
+      "contract": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+      "pass": false,
+      "error": "verify 0xe788c48505ee0c8ec6323cc5f23063fbf9d7467d52e390724bc1a05d47fa50a0 ended UNDETERMINED / MAJORITY_DISAGREE / FINISHED_WITH_ERROR"
+    },
+    {
+      "name": "read back all three verification records",
+      "expect": "list_verifications() returns UNVERIFIABLE, IMPLAUSIBLE and PLAUSIBLE, newest first",
+      "contract": "0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d",
+      "list": [],
+      "owner": "0xfd7d408f5cc0a4d507bdc41c48b4a00a8c9fc399",
+      "pass": false
+    }
+  ],
+  "passed": 0,
+  "failed": 4,
+  "finishedAt": "2026-12-07T23:14:54.140Z",
+  "rpcRequests": 81
+}

@@ -13,9 +13,8 @@ anywhere, and no money moves.
   leader     fetches the Open-Meteo archive daily record for the claim's
              latitude, longitude and date and proposes the raw
              observation: the HTTP status, the sunshine duration in
-             seconds, the shortwave radiation sum in MJ/m^2, and whether
-             the record covers the claimed date. It has no verdict of its
-             own to choose.
+             seconds, the shortwave radiation sum, and whether the record
+             covers the claimed date. It has no verdict of its own to choose.
   validator  fetches the same URL itself and accepts only if the proposal
              is exactly the observation its own fetch gives. A fetch that
              fails on both sides is itself an agreed observation
@@ -27,7 +26,7 @@ anywhere, and no money moves.
                max_wh      = capacity_w * sunshine_hours
                no usable record for the date -> UNVERIFIABLE
                claimed_wh > max_wh           -> IMPLAUSIBLE
-               claimed_wh <= expected_wh * 1.1 -> PLAUSIBLE
+               claimed_wh * 10 <= expected_wh * 11 -> PLAUSIBLE
                otherwise (above expected, below the physical max)
                                            -> IMPLAUSIBLE
 
@@ -38,6 +37,16 @@ radiation sum is recorded in every verification as an audit value (and
 converted to Wh/m^2 in the record), but it does not drive the verdict.
 Note the unit: Open-Meteo returns shortwave_radiation_sum in MJ/m^2, not
 Wh/m^2 (Wh/m^2 = MJ/m^2 * 1,000,000 / 3,600).
+
+All numbers in the observation and the verdict are integers. That is
+deliberate: GenLayer's calldata encoding — which every non-deterministic
+result passes through — supports None, booleans, integers, addresses,
+bytes, strings, sequences and mappings, but NOT floats. An earlier version
+of this contract put a float (radiation_mj) in the proposal and every
+verify failed on-chain with exit_code 1 while the same code passed all
+local tests; the observation now carries radiation in units of 0.0001
+MJ/m^2 as an integer (19.27 MJ/m^2 -> 192700, -10000 when the API omits
+it), and expected/max energies are whole watt-hours.
 
 A verification is a point-in-time fact about one claimed day. It does not
 prove the installation exists, that the claimant owns it, or that the
@@ -53,7 +62,7 @@ State (all storage is TreeMap + JSON strings / u256):
   verification_count    u256      verification ids are 1..verification_count
   verifications[id]     str       JSON verification record (id, claim_id,
                                   verdict, expected_wh, max_wh, status,
-                                  sunshine_seconds, radiation_mj,
+                                  sunshine_seconds, radiation_mj_x10000,
                                   radiation_wh_m2, data_ok, verified_at)
 """
 import datetime
@@ -63,8 +72,12 @@ import json
 from genlayer import *
 
 
-PERFORMANCE_RATIO = 0.75
-PLAUSIBLE_TOLERANCE = 1.1
+PERFORMANCE_NUM = 3
+PERFORMANCE_DEN = 4
+PLAUSIBLE_NUM = 11
+PLAUSIBLE_DEN = 10
+RADIATION_UNITS_PER_MJ = 10000
+RADIATION_ABSENT = -10000
 MAX_INSTALLATION_LEN = 64
 MAX_INVERTER_URL_LEN = 512
 MAX_LIST = 100
@@ -187,40 +200,40 @@ def build_openmeteo_url(latitude: str, longitude: str, date: str) -> str:
     )
 
 
-def mj_to_wh(mj: float) -> float:
-    """Convert megajoules per square metre to watt-hours per square metre:
-    1 MJ = 1,000,000 J and 1 Wh = 3,600 J."""
-    return round(float(mj) * 1000000.0 / 3600.0, 2)
+def mj_to_wh(mj_x10000: int) -> int:
+    """Convert shortwave radiation from 0.0001 MJ/m^2 units to whole
+    Wh/m^2: 1 MJ = 1,000,000 J and 1 Wh = 3,600 J, so Wh/m^2 =
+    mj_x10000 / 36, rounded to the nearest whole number. -10000 (absent)
+    converts to -1, meaning absent."""
+    if mj_x10000 == RADIATION_ABSENT:
+        return -1
+    return (mj_x10000 + 18) // 36
 
 
-def sunshine_hours(sunshine_seconds: float) -> float:
-    """Seconds of sunshine as hours."""
-    return float(sunshine_seconds) / 3600.0
-
-
-def compute_expected_wh(capacity_w: int, sunshine_seconds: float) -> float:
+def compute_expected_wh(capacity_w: int, sunshine_seconds: int) -> int:
     """The energy a system of this capacity should produce on a day with
-    this much sunshine, at a 0.75 performance ratio (inverter, temperature
-    and angle losses). Rounded to 2 decimals."""
-    return round(float(capacity_w) * sunshine_hours(sunshine_seconds) * PERFORMANCE_RATIO, 2)
+    this much sunshine, at a 3/4 performance ratio (inverter, temperature
+    and angle losses). Whole watt-hours, rounded to the nearest one:
+    capacity * sunshine_seconds * 3 / (4 * 3600)."""
+    return (int(capacity_w) * int(sunshine_seconds) * PERFORMANCE_NUM + 2 * 3600) // (PERFORMANCE_DEN * 3600)
 
 
-def compute_max_wh(capacity_w: int, sunshine_seconds: float) -> float:
+def compute_max_wh(capacity_w: int, sunshine_seconds: int) -> int:
     """The physical upper bound: nameplate capacity for every second the
     sun shone. No real system reaches it; a claim above it is impossible.
-    Rounded to 2 decimals."""
-    return round(float(capacity_w) * sunshine_hours(sunshine_seconds), 2)
+    Whole watt-hours, rounded to the nearest one."""
+    return (int(capacity_w) * int(sunshine_seconds) + 1800) // 3600
 
 
-def compute_verdict(claimed_wh: int, expected_wh: float, max_wh: float, data_ok: bool) -> str:
+def compute_verdict(claimed_wh: int, expected_wh: int, max_wh: int, data_ok: bool) -> str:
     """The verdict, as a pure function of the agreed observation and the
-    claim. Nothing else enters into it: the same observation and claim
-    always give the same verdict."""
+    claim, in integer arithmetic only. Nothing else enters into it: the
+    same observation and claim always give the same verdict."""
     if not data_ok:
         return "UNVERIFIABLE"
     if claimed_wh > max_wh:
         return "IMPLAUSIBLE"
-    if claimed_wh <= expected_wh * PLAUSIBLE_TOLERANCE:
+    if claimed_wh * PLAUSIBLE_DEN <= expected_wh * PLAUSIBLE_NUM:
         return "PLAUSIBLE"
     return "IMPLAUSIBLE"
 
@@ -234,10 +247,14 @@ def parse_weather(status: int, body) -> dict:
     """Parse an Open-Meteo archive response into the observation. The
     record is usable only if the HTTP status is 200, the JSON parses, and
     the daily arrays hold a non-null sunshine duration for the claimed
-    date. Radiation is recorded when present (-1.0 when the API omits it);
-    it never decides usability."""
+    date. Radiation is recorded when present, in 0.0001 MJ/m^2 units
+    (-10000 when the API omits it); it never decides usability. All values
+    are integers: the observation crosses the consensus boundary, and
+    GenLayer's calldata encoding has no float."""
+    failed = {"status": int(status), "sunshine_seconds": 0,
+              "radiation_mj_x10000": RADIATION_ABSENT, "data_ok": False}
     if status != 200:
-        return {"status": int(status), "sunshine_seconds": 0, "radiation_mj": -1.0, "data_ok": False}
+        return failed
     try:
         if isinstance(body, bytes):
             text = body.decode("utf-8", "ignore")
@@ -245,28 +262,28 @@ def parse_weather(status: int, body) -> dict:
             text = str(body)
         data = json.loads(text)
     except (ValueError, TypeError):
-        return {"status": int(status), "sunshine_seconds": 0, "radiation_mj": -1.0, "data_ok": False}
+        return failed
     if not isinstance(data, dict):
-        return {"status": int(status), "sunshine_seconds": 0, "radiation_mj": -1.0, "data_ok": False}
+        return failed
     daily = data.get("daily")
     if not isinstance(daily, dict):
-        return {"status": int(status), "sunshine_seconds": 0, "radiation_mj": -1.0, "data_ok": False}
+        return failed
     sunshine = daily.get("sunshine_duration")
     if not isinstance(sunshine, list) or len(sunshine) < 1 or sunshine[0] is None:
-        return {"status": int(status), "sunshine_seconds": 0, "radiation_mj": -1.0, "data_ok": False}
+        return failed
     try:
         sunshine_seconds = int(round(float(sunshine[0])))
     except (TypeError, ValueError):
-        return {"status": int(status), "sunshine_seconds": 0, "radiation_mj": -1.0, "data_ok": False}
+        return failed
     radiation = daily.get("shortwave_radiation_sum")
-    radiation_mj = -1.0
+    radiation_x10000 = RADIATION_ABSENT
     if isinstance(radiation, list) and len(radiation) >= 1 and radiation[0] is not None:
         try:
-            radiation_mj = round(float(radiation[0]), 4)
+            radiation_x10000 = int(round(float(radiation[0]) * RADIATION_UNITS_PER_MJ))
         except (TypeError, ValueError):
-            radiation_mj = -1.0
+            radiation_x10000 = RADIATION_ABSENT
     return {"status": int(status), "sunshine_seconds": sunshine_seconds,
-            "radiation_mj": radiation_mj, "data_ok": True}
+            "radiation_mj_x10000": radiation_x10000, "data_ok": True}
 
 
 def fetch_weather(url: str) -> dict:
@@ -279,28 +296,31 @@ def fetch_weather(url: str) -> dict:
         status = int(response.status)
         return parse_weather(status, response.body)
     except Exception:
-        return {"status": 0, "sunshine_seconds": 0, "radiation_mj": -1.0, "data_ok": False}
+        return {"status": 0, "sunshine_seconds": 0,
+                "radiation_mj_x10000": RADIATION_ABSENT, "data_ok": False}
 
 
 def build_proposal(observation: dict) -> dict:
     """The one proposal that belongs to an observation: the observation
-    itself, nothing chosen."""
+    itself, nothing chosen. Integers and a boolean only — no floats, which
+    GenLayer's calldata encoding cannot carry."""
     return {
         "status": int(observation["status"]),
         "sunshine_seconds": int(observation["sunshine_seconds"]),
-        "radiation_mj": float(observation["radiation_mj"]),
+        "radiation_mj_x10000": int(observation["radiation_mj_x10000"]),
         "data_ok": bool(observation["data_ok"]),
     }
 
 
 def clean_proposal(raw) -> dict:
     """Check the shape of a proposal and return a plain copy, or None if it
-    is not exactly {status, sunshine_seconds, radiation_mj, data_ok} with a
-    plausible status, a non-negative sunshine duration, a radiation value
-    of -1.0 or more, and a real boolean (True is not 1)."""
+    is not exactly {status, sunshine_seconds, radiation_mj_x10000, data_ok}
+    with a plausible status, a non-negative sunshine duration, a radiation
+    value of -10000 or more (in 0.0001 MJ/m^2 units), and a real boolean
+    (True is not 1). Floats are rejected: the observation is integers only."""
     if not isinstance(raw, dict):
         return None
-    if set(raw.keys()) != {"status", "sunshine_seconds", "radiation_mj", "data_ok"}:
+    if set(raw.keys()) != {"status", "sunshine_seconds", "radiation_mj_x10000", "data_ok"}:
         return None
     status = raw["status"]
     if isinstance(status, bool) or not isinstance(status, int) or status < 0 or status > 999:
@@ -308,17 +328,17 @@ def clean_proposal(raw) -> dict:
     sunshine = raw["sunshine_seconds"]
     if isinstance(sunshine, bool) or not isinstance(sunshine, int) or sunshine < 0 or sunshine > 86400:
         return None
-    radiation = raw["radiation_mj"]
-    if isinstance(radiation, bool) or not isinstance(radiation, (int, float)):
+    radiation = raw["radiation_mj_x10000"]
+    if isinstance(radiation, bool) or not isinstance(radiation, int):
         return None
-    if radiation < -1.0 or radiation > 100.0:
+    if radiation < RADIATION_ABSENT or radiation > 1000000:
         return None
     if not isinstance(raw["data_ok"], bool):
         return None
     return {
         "status": int(status),
         "sunshine_seconds": int(sunshine),
-        "radiation_mj": float(radiation),
+        "radiation_mj_x10000": int(radiation),
         "data_ok": bool(raw["data_ok"]),
     }
 
@@ -475,9 +495,8 @@ class SolarProof(gl.Contract):
             "max_wh": max_wh,
             "status": observation["status"],
             "sunshine_seconds": observation["sunshine_seconds"],
-            "radiation_mj": observation["radiation_mj"],
-            "radiation_wh_m2": mj_to_wh(observation["radiation_mj"])
-            if observation["radiation_mj"] >= 0 else -1.0,
+            "radiation_mj_x10000": observation["radiation_mj_x10000"],
+            "radiation_wh_m2": mj_to_wh(observation["radiation_mj_x10000"]),
             "data_ok": observation["data_ok"],
             "verified_at": now_ts(),
         }

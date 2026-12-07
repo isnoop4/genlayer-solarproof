@@ -49,8 +49,8 @@ export const INSTALLATION = "berlin-rooftop-1";
 export const LAT = "52.52";
 export const LON = "13.405";
 export const CAPACITY = 5000;
-export const CASE_PLAUSIBLE = { date: "2026-06-15", claimed: 30000, expected: 44306.25, max: 59075.0, sunshine: 42534 };
-export const CASE_IMPLAUSIBLE = { date: "2026-01-15", claimed: 50000, expected: 15983.33, max: 21311.11, sunshine: 15344 };
+export const CASE_PLAUSIBLE = { date: "2026-06-15", claimed: 30000, expected: 44306, max: 59075, sunshine: 42534 };
+export const CASE_IMPLAUSIBLE = { date: "2026-01-15", claimed: 50000, expected: 15983, max: 21311, sunshine: 15344 };
 export const CASE_UNVERIFIABLE = { date: "2027-06-15", claimed: 30000 };
 export const FUNDING_GEN = 3;
 

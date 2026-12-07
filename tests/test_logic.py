@@ -143,30 +143,32 @@ def test_build_openmeteo_url():
 
 def test_mj_to_wh_and_bounds():
     _, mod, _ = fresh()
-    assert mod.mj_to_wh(19.27) == 5352.78
-    assert mod.mj_to_wh(2.98) == 827.78
-    assert mod.mj_to_wh(0) == 0.0
-    assert mod.mj_to_wh(3.6) == 1000.0
-    assert mod.compute_expected_wh(5000, 42534) == 44306.25
-    assert mod.compute_max_wh(5000, 42534) == 59075.0
-    assert mod.compute_expected_wh(5000, 15344) == 15983.33
-    assert mod.compute_max_wh(5000, 15344) == 21311.11
-    assert mod.compute_expected_wh(5000, 0) == 0.0
-    assert mod.compute_max_wh(5000, 0) == 0.0
+    # radiation arrives in 0.0001 MJ/m^2 units: 19.27 MJ/m^2 -> 192700
+    assert mod.mj_to_wh(192700) == 5353
+    assert mod.mj_to_wh(29800) == 828
+    assert mod.mj_to_wh(0) == 0
+    assert mod.mj_to_wh(36000) == 1000
+    assert mod.mj_to_wh(-10000) == -1          # absent stays absent
+    assert mod.compute_expected_wh(5000, 42534) == 44306
+    assert mod.compute_max_wh(5000, 42534) == 59075
+    assert mod.compute_expected_wh(5000, 15344) == 15983
+    assert mod.compute_max_wh(5000, 15344) == 21311
+    assert mod.compute_expected_wh(5000, 0) == 0
+    assert mod.compute_max_wh(5000, 0) == 0
 
 
 def test_compute_verdict():
     _, mod, _ = fresh()
     c = mod.compute_verdict
-    # June, 5 kW: expected 44306.25, max 59075.0, plausible up to 48736.88
-    assert c(30000, 44306.25, 59075.0, True) == "PLAUSIBLE"
-    assert c(48736, 44306.25, 59075.0, True) == "PLAUSIBLE"
-    assert c(48737, 44306.25, 59075.0, True) == "IMPLAUSIBLE"   # above expected*1.1
-    assert c(59075, 44306.25, 59075.0, True) == "IMPLAUSIBLE"   # at the max, still too efficient
-    assert c(59076, 44306.25, 59075.0, True) == "IMPLAUSIBLE"   # above the max
-    assert c(50000, 15983.33, 21311.11, True) == "IMPLAUSIBLE"  # January case
-    assert c(30000, 44306.25, 59075.0, False) == "UNVERIFIABLE"  # no data wins
-    assert c(999999, 44306.25, 59075.0, False) == "UNVERIFIABLE"
+    # June, 5 kW: expected 44306, max 59075, plausible up to 48736
+    assert c(30000, 44306, 59075, True) == "PLAUSIBLE"
+    assert c(48736, 44306, 59075, True) == "PLAUSIBLE"
+    assert c(48737, 44306, 59075, True) == "IMPLAUSIBLE"   # above expected*1.1
+    assert c(59075, 44306, 59075, True) == "IMPLAUSIBLE"   # at the max, still too efficient
+    assert c(59076, 44306, 59075, True) == "IMPLAUSIBLE"   # above the max
+    assert c(50000, 15983, 21311, True) == "IMPLAUSIBLE"  # January case
+    assert c(30000, 44306, 59075, False) == "UNVERIFIABLE"  # no data wins
+    assert c(999999, 44306, 59075, False) == "UNVERIFIABLE"
 
 
 def test_parse_weather():
@@ -174,10 +176,10 @@ def test_parse_weather():
     p = mod.parse_weather
     june = p(200, JUNE_BODY)
     assert june == {"status": 200, "sunshine_seconds": 42534,
-                    "radiation_mj": 19.27, "data_ok": True}
+                    "radiation_mj_x10000": 192700, "data_ok": True}
     jan = p(200, JAN_BODY)
     assert jan == {"status": 200, "sunshine_seconds": 15344,
-                   "radiation_mj": 2.98, "data_ok": True}
+                   "radiation_mj_x10000": 29800, "data_ok": True}
     # bytes body parses the same
     assert p(200, JUNE_BODY.encode()) == june
     # non-200: future date, API error body
@@ -194,18 +196,18 @@ def test_parse_weather():
     # radiation missing is fine; sunshine is what matters
     no_rad = p(200, json.dumps({"daily": {"time": [DATE_JUNE],
                                           "sunshine_duration": [3600.0]}}))
-    assert no_rad["data_ok"] is True and no_rad["radiation_mj"] == -1.0
+    assert no_rad["data_ok"] is True and no_rad["radiation_mj_x10000"] == -10000
     assert no_rad["sunshine_seconds"] == 3600
 
 
 def test_build_and_clean_proposal():
     _, mod, _ = fresh()
-    obs = {"status": 200, "sunshine_seconds": 42534, "radiation_mj": 19.27, "data_ok": True}
+    obs = {"status": 200, "sunshine_seconds": 42534, "radiation_mj_x10000": 192700, "data_ok": True}
     built = mod.build_proposal(obs)
     assert built == obs
     assert mod.build_proposal(obs) == built        # nothing in it is chosen
     assert mod.clean_proposal(dict(built)) == built
-    failed = {"status": 0, "sunshine_seconds": 0, "radiation_mj": -1.0, "data_ok": False}
+    failed = {"status": 0, "sunshine_seconds": 0, "radiation_mj_x10000": -10000, "data_ok": False}
     assert mod.clean_proposal(dict(failed)) == failed
     for bad in (
         None, "junk", [],
@@ -218,9 +220,10 @@ def test_build_and_clean_proposal():
         dict(built, sunshine_seconds=-1),
         dict(built, sunshine_seconds=86401),
         dict(built, sunshine_seconds=42534.5),
-        dict(built, radiation_mj=-1.5),
-        dict(built, radiation_mj=101.0),
-        dict(built, radiation_mj="19.27"),
+        dict(built, radiation_mj_x10000=-10001),
+        dict(built, radiation_mj_x10000=1000001),
+        dict(built, radiation_mj_x10000=19.27),    # a float is not an integer
+        dict(built, radiation_mj_x10000="192700"),
         dict(built, data_ok=1),
         dict(built, data_ok="yes"),
     ):
@@ -228,27 +231,27 @@ def test_build_and_clean_proposal():
     assert mod.same_proposal(built, dict(built)) is True
     assert mod.same_proposal(built, dict(built, status=404)) is False
     assert mod.same_proposal(built, dict(built, sunshine_seconds=42533)) is False
-    assert mod.same_proposal(built, dict(built, radiation_mj=19.28)) is False
+    assert mod.same_proposal(built, dict(built, radiation_mj_x10000=192701)) is False
     assert mod.same_proposal(built, dict(built, data_ok=False)) is False
     assert mod.same_proposal(built, "junk") is False
 
 
 def test_judge_accepts_only_the_exact_observation():
     _, mod, _ = fresh()
-    own = {"status": 200, "sunshine_seconds": 42534, "radiation_mj": 19.27, "data_ok": True}
+    own = {"status": 200, "sunshine_seconds": 42534, "radiation_mj_x10000": 192700, "data_ok": True}
     j = lambda leader: mod.judge(leader, own)
     assert j(dict(own)) is True
     assert j(dict(own, status=404)) is False
     assert j(dict(own, status=0)) is False
     assert j(dict(own, sunshine_seconds=42533)) is False
-    assert j(dict(own, radiation_mj=19.28)) is False
+    assert j(dict(own, radiation_mj_x10000=192701)) is False
     assert j(dict(own, data_ok=False)) is False
     assert j(dict(own, extra=0)) is False
     assert j(dict(own, status="200")) is False
     assert j("not a dict") is False
     assert j(None) is False
     assert mod.judge(dict(own), {"status": 200}) is False
-    failed = {"status": 0, "sunshine_seconds": 0, "radiation_mj": -1.0, "data_ok": False}
+    failed = {"status": 0, "sunshine_seconds": 0, "radiation_mj_x10000": -10000, "data_ok": False}
     assert mod.judge(dict(failed), dict(failed)) is True
     assert mod.judge(dict(failed), dict(own)) is False
     assert mod.judge(dict(own), dict(failed)) is False
@@ -301,8 +304,8 @@ def test_verify_plausible():
     assert record == {
         "id": 1, "claim_id": 1, "installation_id": INSTALLATION, "date": DATE_JUNE,
         "claimed_wh": 30000, "capacity_w": CAPACITY, "verdict": "PLAUSIBLE",
-        "expected_wh": 44306.25, "max_wh": 59075.0, "status": 200,
-        "sunshine_seconds": 42534, "radiation_mj": 19.27, "radiation_wh_m2": 5352.78,
+        "expected_wh": 44306, "max_wh": 59075, "status": 200,
+        "sunshine_seconds": 42534, "radiation_mj_x10000": 192700, "radiation_wh_m2": 5353,
         "data_ok": True, "verified_at": 1000,
     }
     assert contract.get_verification_count() == 1
@@ -318,8 +321,8 @@ def test_verify_implausible_and_unverifiable():
     assert contract.verify(1) == 1
     record = json.loads(contract.get_verification(1))
     assert record["verdict"] == "IMPLAUSIBLE"
-    assert record["expected_wh"] == 15983.33 and record["max_wh"] == 21311.11
-    assert record["radiation_wh_m2"] == 827.78
+    assert record["expected_wh"] == 15983 and record["max_wh"] == 21311
+    assert record["radiation_wh_m2"] == 828
     assert contract.recompute_verdict(1) == "IMPLAUSIBLE"
     # a future date: the API answers 400, so the claim is UNVERIFIABLE
     submit(contract, date=DATE_FUTURE, claimed=30000)
@@ -384,7 +387,7 @@ def test_stored_verdict_is_recomputed_from_the_observation():
         mod.build_openmeteo_url(LAT, LON, DATE_JUNE)))
     well_formed = [
         (dict(exact, status=404, data_ok=False), "UNVERIFIABLE"),
-        (dict(exact, status=0, sunshine_seconds=0, radiation_mj=-1.0, data_ok=False), "UNVERIFIABLE"),
+        (dict(exact, status=0, sunshine_seconds=0, radiation_mj_x10000=-10000, data_ok=False), "UNVERIFIABLE"),
         (dict(exact, sunshine_seconds=1000), "IMPLAUSIBLE"),   # tiny sunshine, same claim
         (dict(exact, sunshine_seconds=86400), "PLAUSIBLE"),    # a full sunny day
     ]
@@ -401,7 +404,7 @@ def test_stored_verdict_is_recomputed_from_the_observation():
     count_after_well_formed = contract.get_verification_count()
     malformed = [
         dict(exact, extra="trust me"),
-        {k: v for k, v in exact.items() if k != "radiation_mj"},
+        {k: v for k, v in exact.items() if k != "radiation_mj_x10000"},
         dict(exact, status="200"),
         "junk",
     ]

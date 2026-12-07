@@ -16,10 +16,22 @@ This is a building block, not an app: no frontend, no token, no money moves.
 
 ## Live deployment (studionet, chain 61999)
 
-- **Contract:** TBD (deployed by the coordinator)
-- **Explorer:** TBD
+- **Contract:** `0xC329455aA6103A53CB54743cD45049eAf49B92b5`
+- **Explorer:** https://explorer-studio.genlayer.com/address/0xC329455aA6103A53CB54743cD45049eAf49B92b5
 - **Deployer / owner:** `0xfD7d408f5Cc0A4d507bDc41c48B4A00A8C9Fc399`
-- **Live check:** TBD — `deploy/live-check.mjs` (`CONTRACT=0x... node deploy/live-check.mjs`)
+- **Live check:** 4 of 4 pass (`live-check-results.json`, 2026-12-08) — PLAUSIBLE
+  (2026-06-15, 30,000 Wh claimed, expected 44,306 Wh, max 59,075 Wh),
+  IMPLAUSIBLE (2026-01-15, 50,000 Wh claimed, max 21,311 Wh), UNVERIFIABLE
+  (2027-06-15, archive has no future data); every `verify` finalized with
+  MAJORITY_AGREE and `recompute_verdict()` agrees with each stored verdict.
+- **Superseded instance:** `0xDE19eE9B6c730f333117e87fD16D93Bd2059C71d` (deployed
+  2026-12-07) — every `verify` failed there: its proposal carried a float
+  (`radiation_mj`), which GenLayer's calldata encoding cannot carry, so the
+  leader errored and validators disagreed on all three cases. Fixed by
+  making the whole observation and verdict integer (radiation in 0.0001
+  MJ/m² units, whole watt-hours); this instance is the fixed one. The v1
+  deployment and live-check records are kept in
+  `deployment-v1-superseded.json` / `live-check-results-v1.json`.
 
 ## How it works
 
@@ -64,8 +76,12 @@ Wh/m² (Wh/m² = MJ/m² × 1,000,000 / 3,600).
 
 Each verification is stored as
 `{id, claim_id, installation_id, date, claimed_wh, capacity_w, verdict,
-expected_wh, max_wh, status, sunshine_seconds, radiation_mj,
-radiation_wh_m2, data_ok, verified_at}`.
+expected_wh, max_wh, status, sunshine_seconds, radiation_mj_x10000,
+radiation_wh_m2, data_ok, verified_at}`. All numbers are integers: the
+observation crosses GenLayer's consensus boundary, and the calldata
+encoding it passes through has no float — radiation is recorded in units
+of 0.0001 MJ/m² (19.27 MJ/m² → 192700, -10000 when the API omits it), and
+expected/max energies are whole watt-hours.
 
 ### Views
 
@@ -79,9 +95,9 @@ radiation_wh_m2, data_ok, verified_at}`.
 ## Live cases (real Open-Meteo values, Berlin 52.52 / 13.405, 5,000 W)
 
 - **PLAUSIBLE** — 2026-06-15, claimed 30,000 Wh: sunshine 42,534 s,
-  expected 44,306.25 Wh, max 59,075.0 Wh.
+  expected 44,306 Wh, max 59,075 Wh.
 - **IMPLAUSIBLE** — 2026-01-15, claimed 50,000 Wh: sunshine 15,344 s,
-  expected 15,983.33 Wh, max 21,311.11 Wh.
+  expected 15,983 Wh, max 21,311 Wh.
 - **UNVERIFIABLE** — 2027-06-15, claimed 30,000 Wh: the archive has no
   future data (range ends 2026-12-07), so the fetch answers 400.
 

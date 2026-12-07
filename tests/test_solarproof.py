@@ -91,10 +91,10 @@ def test_verify_plausible_on_real_sdk(env):
         assert record["verdict"] == "PLAUSIBLE"
         assert record["status"] == 200
         assert record["sunshine_seconds"] == 42534
-        assert record["radiation_mj"] == 19.27
-        assert record["radiation_wh_m2"] == 5352.78
-        assert record["expected_wh"] == 44306.25
-        assert record["max_wh"] == 59075.0
+        assert record["radiation_mj_x10000"] == 192700
+        assert record["radiation_wh_m2"] == 5353
+        assert record["expected_wh"] == 44306
+        assert record["max_wh"] == 59075
         assert record["data_ok"] is True
         assert contract.recompute_verdict(1) == "PLAUSIBLE"
         # the captured validator re-fetches with the same mocks and agrees
@@ -110,8 +110,8 @@ def test_verify_implausible_on_real_sdk(env):
         assert contract.verify(1) == 1
         record = json.loads(contract.get_verification(1))
         assert record["verdict"] == "IMPLAUSIBLE"
-        assert record["expected_wh"] == 15983.33
-        assert record["max_wh"] == 21311.11
+        assert record["expected_wh"] == 15983
+        assert record["max_wh"] == 21311
         assert contract.recompute_verdict(1) == "IMPLAUSIBLE"
         assert vm.run_validator() is True
 
@@ -171,16 +171,16 @@ def test_validator_accepts_only_the_exact_observation(env):
         _serve(vm, 200, JUNE_BODY)
         contract.verify(1)
         exact = {"status": 200, "sunshine_seconds": 42534,
-                 "radiation_mj": 19.27, "data_ok": True}
+                 "radiation_mj_x10000": 192700, "data_ok": True}
         assert vm.run_validator(leader_result=dict(exact)) is True
         for tampered in (
             dict(exact, status=404),
             dict(exact, status=0),
             dict(exact, sunshine_seconds=42533),
-            dict(exact, radiation_mj=19.28),
+            dict(exact, radiation_mj_x10000=192701),
             dict(exact, data_ok=False),
             dict(exact, extra="trust me"),
-            {k: v for k, v in exact.items() if k != "radiation_mj"},
+            {k: v for k, v in exact.items() if k != "radiation_mj_x10000"},
         ):
             assert vm.run_validator(leader_result=tampered) is False, tampered
 

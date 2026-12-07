@@ -1,0 +1,311 @@
+{
+  "network": "studionet",
+  "chainId": 61999,
+  "version": "solarproof-1",
+  "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+  "explorer": "https://explorer-studio.genlayer.com/address/0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+  "installation": "berlin-rooftop-1",
+  "latitude": "52.52",
+  "longitude": "13.405",
+  "capacityW": 5000,
+  "cases": {
+    "plausible": {
+      "date": "2026-06-15",
+      "claimed": 30000,
+      "expected": 44306,
+      "max": 59075,
+      "sunshine": 42534
+    },
+    "implausible": {
+      "date": "2026-01-15",
+      "claimed": 50000,
+      "expected": 15983,
+      "max": 21311,
+      "sunshine": 15344
+    },
+    "unverifiable": {
+      "date": "2027-06-15",
+      "claimed": 30000
+    }
+  },
+  "startedAt": "2026-12-07T23:21:11.377Z",
+  "resumed": false,
+  "accounts": {
+    "caller": "0x8d1d00eb6557156198Da150f95fAbc8F570f50Cb"
+  },
+  "transactions": {
+    "submit claim plausible": {
+      "tx": "0xf6ce1f3500daa3d1762008e9109ffd0ef273024c58537433658e2a54cbc055f3",
+      "status": "FINALIZED",
+      "consensus": "MAJORITY_AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "to_address": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+      "feeSource": "simulated",
+      "simulationRefused": false,
+      "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5"
+    },
+    "verify plausible": {
+      "tx": "0xf9b9009860e2cc55a52f35f95bca27cbb6a51f6ea2efbbb6bd270dac435ea569",
+      "status": "FINALIZED",
+      "consensus": "MAJORITY_AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "to_address": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+      "feeSource": "simulated",
+      "simulationRefused": false,
+      "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5"
+    },
+    "submit claim implausible": {
+      "tx": "0x0e4e43de491ff8e2c76340a53f7dfdb00aedca3ba2eecd821130f40d6ec2bf0e",
+      "status": "FINALIZED",
+      "consensus": "MAJORITY_AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "to_address": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+      "feeSource": "simulated",
+      "simulationRefused": false,
+      "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5"
+    },
+    "verify implausible": {
+      "tx": "0xd1504fc8b2b32d6b06a70a9bbf73c0538a04fcbf2b5863c3e004dae88f07f49c",
+      "status": "FINALIZED",
+      "consensus": "MAJORITY_AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "to_address": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+      "feeSource": "simulated",
+      "simulationRefused": false,
+      "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5"
+    },
+    "submit claim unverifiable": {
+      "tx": "0xdf53b028d11e9b64e3fb5d58e139ad44298a9df822c80e8387a29a5bc4b8f939",
+      "status": "FINALIZED",
+      "consensus": "MAJORITY_AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "to_address": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+      "feeSource": "simulated",
+      "simulationRefused": false,
+      "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5"
+    },
+    "verify unverifiable": {
+      "tx": "0x71c9dd23ec20b48454be8f634808b8df12516e26356419e538a14e77a525939f",
+      "status": "FINALIZED",
+      "consensus": "MAJORITY_AGREE",
+      "execution": "FINISHED_WITH_RETURN",
+      "to_address": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+      "feeSource": "simulated",
+      "simulationRefused": false,
+      "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5"
+    }
+  },
+  "checks": [
+    {
+      "name": "submit the plausible claim and read it back",
+      "expect": "get_claim() returns the June claim as submitted",
+      "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+      "claimTx": {
+        "tx": "0xf6ce1f3500daa3d1762008e9109ffd0ef273024c58537433658e2a54cbc055f3",
+        "status": "FINALIZED",
+        "consensus": "MAJORITY_AGREE",
+        "execution": "FINISHED_WITH_RETURN",
+        "to_address": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+        "feeSource": "simulated",
+        "simulationRefused": false,
+        "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5"
+      },
+      "claimId": 1,
+      "claim": {
+        "id": 1,
+        "installation_id": "berlin-rooftop-1",
+        "date": "2026-06-15",
+        "claimed_wh": 30000,
+        "capacity_w": 5000,
+        "latitude": "52.52",
+        "longitude": "13.405",
+        "inverter_url": "",
+        "submitted_at": 1796685691
+      },
+      "before": 0,
+      "after": 1,
+      "verificationId": 1,
+      "record": {
+        "id": 1,
+        "claim_id": 1,
+        "installation_id": "berlin-rooftop-1",
+        "date": "2026-06-15",
+        "claimed_wh": 30000,
+        "capacity_w": 5000,
+        "verdict": "PLAUSIBLE",
+        "expected_wh": 44306,
+        "max_wh": 59075,
+        "status": 200,
+        "sunshine_seconds": 42534,
+        "radiation_mj_x10000": 192700,
+        "radiation_wh_m2": 5353,
+        "data_ok": true,
+        "verified_at": 1796685752
+      },
+      "recomputed": "PLAUSIBLE",
+      "pass": true
+    },
+    {
+      "name": "verify the implausible January claim",
+      "expect": "IMPLAUSIBLE: 50,000 Wh claimed on a day whose max is 21,311.11 Wh; recompute_verdict() agrees",
+      "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+      "claimTx": {
+        "tx": "0x0e4e43de491ff8e2c76340a53f7dfdb00aedca3ba2eecd821130f40d6ec2bf0e",
+        "status": "FINALIZED",
+        "consensus": "MAJORITY_AGREE",
+        "execution": "FINISHED_WITH_RETURN",
+        "to_address": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+        "feeSource": "simulated",
+        "simulationRefused": false,
+        "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5"
+      },
+      "claimId": 2,
+      "claim": {
+        "id": 2,
+        "installation_id": "berlin-rooftop-1",
+        "date": "2026-01-15",
+        "claimed_wh": 50000,
+        "capacity_w": 5000,
+        "latitude": "52.52",
+        "longitude": "13.405",
+        "inverter_url": "",
+        "submitted_at": 1796685824
+      },
+      "before": 1,
+      "after": 2,
+      "verificationId": 2,
+      "record": {
+        "id": 2,
+        "claim_id": 2,
+        "installation_id": "berlin-rooftop-1",
+        "date": "2026-01-15",
+        "claimed_wh": 50000,
+        "capacity_w": 5000,
+        "verdict": "IMPLAUSIBLE",
+        "expected_wh": 15983,
+        "max_wh": 21311,
+        "status": 200,
+        "sunshine_seconds": 15344,
+        "radiation_mj_x10000": 29800,
+        "radiation_wh_m2": 828,
+        "data_ok": true,
+        "verified_at": 1796685896
+      },
+      "recomputed": "IMPLAUSIBLE",
+      "pass": true
+    },
+    {
+      "name": "verify the future-date claim",
+      "expect": "UNVERIFIABLE: the archive has no data for 2027-06-15 (400); recompute_verdict() agrees",
+      "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+      "claimTx": {
+        "tx": "0xdf53b028d11e9b64e3fb5d58e139ad44298a9df822c80e8387a29a5bc4b8f939",
+        "status": "FINALIZED",
+        "consensus": "MAJORITY_AGREE",
+        "execution": "FINISHED_WITH_RETURN",
+        "to_address": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+        "feeSource": "simulated",
+        "simulationRefused": false,
+        "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5"
+      },
+      "claimId": 3,
+      "claim": {
+        "id": 3,
+        "installation_id": "berlin-rooftop-1",
+        "date": "2027-06-15",
+        "claimed_wh": 30000,
+        "capacity_w": 5000,
+        "latitude": "52.52",
+        "longitude": "13.405",
+        "inverter_url": "",
+        "submitted_at": 1796685957
+      },
+      "before": 2,
+      "after": 3,
+      "verificationId": 3,
+      "record": {
+        "id": 3,
+        "claim_id": 3,
+        "installation_id": "berlin-rooftop-1",
+        "date": "2027-06-15",
+        "claimed_wh": 30000,
+        "capacity_w": 5000,
+        "verdict": "UNVERIFIABLE",
+        "expected_wh": 0,
+        "max_wh": 0,
+        "status": 400,
+        "sunshine_seconds": 0,
+        "radiation_mj_x10000": -10000,
+        "radiation_wh_m2": -1,
+        "data_ok": false,
+        "verified_at": 1796686018
+      },
+      "recomputed": "UNVERIFIABLE",
+      "pass": true
+    },
+    {
+      "name": "read back all three verification records",
+      "expect": "list_verifications() returns UNVERIFIABLE, IMPLAUSIBLE and PLAUSIBLE, newest first",
+      "contract": "0xC329455aA6103A53CB54743cD45049eAf49B92b5",
+      "list": [
+        {
+          "id": 3,
+          "claim_id": 3,
+          "installation_id": "berlin-rooftop-1",
+          "date": "2027-06-15",
+          "claimed_wh": 30000,
+          "capacity_w": 5000,
+          "verdict": "UNVERIFIABLE",
+          "expected_wh": 0,
+          "max_wh": 0,
+          "status": 400,
+          "sunshine_seconds": 0,
+          "radiation_mj_x10000": -10000,
+          "radiation_wh_m2": -1,
+          "data_ok": false,
+          "verified_at": 1796686018
+        },
+        {
+          "id": 2,
+          "claim_id": 2,
+          "installation_id": "berlin-rooftop-1",
+          "date": "2026-01-15",
+          "claimed_wh": 50000,
+          "capacity_w": 5000,
+          "verdict": "IMPLAUSIBLE",
+          "expected_wh": 15983,
+          "max_wh": 21311,
+          "status": 200,
+          "sunshine_seconds": 15344,
+          "radiation_mj_x10000": 29800,
+          "radiation_wh_m2": 828,
+          "data_ok": true,
+          "verified_at": 1796685896
+        },
+        {
+          "id": 1,
+          "claim_id": 1,
+          "installation_id": "berlin-rooftop-1",
+          "date": "2026-06-15",
+          "claimed_wh": 30000,
+          "capacity_w": 5000,
+          "verdict": "PLAUSIBLE",
+          "expected_wh": 44306,
+          "max_wh": 59075,
+          "status": 200,
+          "sunshine_seconds": 42534,
+          "radiation_mj_x10000": 192700,
+          "radiation_wh_m2": 5353,
+          "data_ok": true,
+          "verified_at": 1796685752
+        }
+      ],
+      "owner": "0xfd7d408f5cc0a4d507bdc41c48b4a00a8c9fc399",
+      "pass": true
+    }
+  ],
+  "passed": 4,
+  "failed": 0,
+  "finishedAt": "2026-12-07T23:27:46.956Z",
+  "rpcRequests": 95
+}
